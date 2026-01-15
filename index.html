@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Pelaporan OPR - SMK Simpangan</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Font Awesome untuk Ikon -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- html2pdf.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+    <!-- Google Fonts (Inter & Times New Roman like for PDF) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Noto+Serif:wght@400;700&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+
+        /* Gaya Khas untuk PDF Preview - Meniru kertas A4 */
+        #pdf-template {
+            font-family: 'Times New Roman', Times, serif; /* Font Rasmi */
+            width: 210mm;
+            min-height: 297mm;
+            background: white;
+            color: #000;
+            padding: 15mm;
+            display: none; /* Disembunyikan secara default */
+            box-sizing: border-box;
+            position: relative;
+        }
+
+        .pdf-header-text {
+            font-family: 'Arial', sans-serif;
+            font-weight: bold;
+        }
+
+        .pdf-table td {
+            padding: 4px 8px;
+            vertical-align: top;
+            border: 1px solid #000;
+        }
+        
+        .pdf-table th {
+            background-color: #e5e7eb;
+            font-weight: bold;
+            padding: 4px 8px;
+            border: 1px solid #000;
+            text-align: left;
+            width: 25%;
+        }
+
+        .pdf-image-container {
+            height: 220px;
+            border: 1px solid #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            background-color: #f9fafb;
+        }
+
+        .pdf-image-container img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* Loading Spinner */
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #1e40af;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+            display: none;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header UI Web App -->
+    <nav class="bg-blue-900 text-white shadow-lg sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center gap-3">
+                    <img src="https://i.postimg.cc/HsGYkw3n/LOGO-SMK-SIMPANGAN-PNG.png" alt="Logo" class="h-10 w-10 bg-white rounded-full p-0.5">
+                    <span class="font-bold text-lg tracking-wide">e-Laporan OPR</span>
+                </div>
+                <div class="text-xs sm:text-sm font-light opacity-80">SMK Simpangan, Beluran</div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="max-w-4xl mx-auto py-10 px-4 sm:px-6">
+        
+        <!-- Form Section -->
+        <div class="bg-white shadow-xl rounded-lg overflow-hidden border-t-4 border-blue-900">
+            <div class="px-6 py-4 bg-gray-50 border-b border-gray-200 flex justify-between items-center">
+                <h2 class="text-xl font-bold text-gray-800"><i class="fas fa-edit mr-2 text-blue-900"></i>Isi Butiran Laporan</h2>
+                <span class="text-xs bg-blue-100 text-blue-800 py-1 px-2 rounded-full font-semibold">Format Rasmi</span>
+            </div>
+
+            <form id="oprForm" class="p-6 space-y-6">
+                
+                <!-- Grid Butiran Asas -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Nama Program / Perjumpaan Ke</label>
+                        <input type="text" id="inputPerjumpaan" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 border p-2" placeholder="Contoh: Mesyuarat Kurikulum Bil 1/2024">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Kehadiran Guru</label>
+                        <input type="text" id="inputGuru" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 border p-2" placeholder="Contoh: 45 / 50 Orang">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Tarikh</label>
+                        <input type="date" id="inputTarikh" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 border p-2">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Masa</label>
+                        <input type="text" id="inputMasa" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 border p-2" placeholder="Contoh: 8.00 Pagi - 12.00 Tengahari">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Kehadiran Pelajar</label>
+                        <input type="text" id="inputPelajar" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 border p-2" placeholder="Contoh: Tiada / 120 Orang">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">PIKeBM (Jika ada)</label>
+                        <input type="text" id="inputPikebm" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 border p-2" placeholder="Kod atau Tajuk PIKeBM">
+                    </div>
+                </div>
+
+                <!-- Text Areas -->
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Objektif</label>
+                        <textarea id="inputObjektif" rows="3" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 border p-2" placeholder="Senaraikan objektif program..."></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Pelaksanaan / Aktiviti</label>
+                        <textarea id="inputPelaksanaan" rows="3" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 border p-2" placeholder="Ringkasan aktiviti yang dijalankan..."></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Refleksi & Impak</label>
+                        <textarea id="inputRefleksi" rows="3" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 border p-2" placeholder="Kekuatan, kelemahan, atau impak kepada peserta..."></textarea>
+                    </div>
+                </div>
+
+                <!-- Upload Gambar Section -->
+                <div class="border-t border-gray-200 pt-6">
+                    <h3 class="text-lg font-medium text-gray-900 mb-4">Muat Naik Gambar Laporan (Wajib 4 Keping)</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <!-- Upload 1 -->
+                        <div class="bg-gray-50 p-4 rounded-lg border border-dashed border-gray-400 text-center">
+                            <label class="block text-xs font-bold text-gray-500 mb-2">Gambar 1 (Atas Kiri)</label>
+                            <input type="file" id="img1" accept="image/*" class="block w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100" onchange="previewImage(this, 'prev1')">
+                            <img id="prev1" class="mt-2 h-24 mx-auto object-cover rounded hidden">
+                        </div>
+                         <!-- Upload 2 -->
+                         <div class="bg-gray-50 p-4 rounded-lg border border-dashed border-gray-400 text-center">
+                            <label class="block text-xs font-bold text-gray-500 mb-2">Gambar 2 (Atas Kanan)</label>
+                            <input type="file" id="img2" accept="image/*" class="block w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100" onchange="previewImage(this, 'prev2')">
+                            <img id="prev2" class="mt-2 h-24 mx-auto object-cover rounded hidden">
+                        </div>
+                         <!-- Upload 3 -->
+                         <div class="bg-gray-50 p-4 rounded-lg border border-dashed border-gray-400 text-center">
+                            <label class="block text-xs font-bold text-gray-500 mb-2">Gambar 3 (Bawah Kiri)</label>
+                            <input type="file" id="img3" accept="image/*" class="block w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100" onchange="previewImage(this, 'prev3')">
+                            <img id="prev3" class="mt-2 h-24 mx-auto object-cover rounded hidden">
+                        </div>
+                         <!-- Upload 4 -->
+                         <div class="bg-gray-50 p-4 rounded-lg border border-dashed border-gray-400 text-center">
+                            <label class="block text-xs font-bold text-gray-500 mb-2">Gambar 4 (Bawah Kanan)</label>
+                            <input type="file" id="img4" accept="image/*" class="block w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100" onchange="previewImage(this, 'prev4')">
+                            <img id="prev4" class="mt-2 h-24 mx-auto object-cover rounded hidden">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Footer Sign Off -->
+                <div class="border-t border-gray-200 pt-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Disediakan Oleh (Nama)</label>
+                        <input type="text" id="inputNama" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 border p-2">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Jawatan</label>
+                        <input type="text" id="inputJawatan" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 border p-2">
+                    </div>
+                </div>
+
+                <!-- Action Button -->
+                <div class="pt-4 flex items-center justify-end gap-4">
+                    <button type="button" onclick="generatePDF()" class="w-full md:w-auto flex items-center justify-center gap-2 bg-blue-900 hover:bg-blue-800 text-white font-bold py-3 px-8 rounded shadow-lg transition transform hover:-translate-y-1">
+                        <span id="btnText">JANA PDF</span>
+                        <div id="btnLoader" class="loader"></div>
+                    </button>
+                </div>
+
+            </form>
+        </div>
+        
+        <p class="text-center text-gray-500 text-xs mt-6">&copy; 2024 SMK Simpangan, Beluran. All Rights Reserved.</p>
+    </div>
+
+    <!-- 
+      TEMPLATE PDF 
+      Bahagian ini disembunyikan dari paparan biasa, tetapi digunakan oleh html2pdf
+      untuk menjana dokumen. 
+    -->
+    <div id="pdf-container-hidden" style="position: absolute; left: -9999px; top: 0;">
+        <div id="pdf-template">
+            
+            <!-- Header -->
+            <div class="flex items-center justify-center mb-4 border-b-2 border-black pb-2">
+                <div class="w-1/6 flex justify-center">
+                    <!-- Gunakan crossOrigin anonymous untuk elak isu canvas tainted -->
+                    <img src="https://i.postimg.cc/HsGYkw3n/LOGO-SMK-SIMPANGAN-PNG.png" crossorigin="anonymous" style="width: 80px; height: auto;">
+                </div>
+                <div class="w-5/6 text-center pdf-header-text uppercase">
+                    <h1 class="text-2xl font-black text-blue-900 tracking-wider">ONE PAGE REPORT</h1>
+                    <h2 class="text-xl font-bold text-black">SMK SIMPANGAN, BELURAN, SABAH</h2>
+                </div>
+            </div>
+
+            <!-- Content Table -->
+            <table class="w-full border-collapse border border-black text-sm pdf-table mb-4">
+                <tr>
+                    <th>Perjumpaan Ke</th>
+                    <td colspan="3" id="outPerjumpaan"></td>
+                </tr>
+                <tr>
+                    <th>Tarikh</th>
+                    <td id="outTarikh"></td>
+                    <th style="width: 15%;">Masa</th>
+                    <td id="outMasa"></td>
+                </tr>
+                <tr>
+                    <th>Kehadiran Guru</th>
+                    <td id="outGuru"></td>
+                    <th style="width: 15%;">Pelajar</th>
+                    <td id="outPelajar"></td>
+                </tr>
+                <tr>
+                    <th>PIKeBM</th>
+                    <td colspan="3" id="outPikebm"></td>
+                </tr>
+                <tr>
+                    <th>Objektif</th>
+                    <td colspan="3" id="outObjektif" style="text-align: justify;"></td>
+                </tr>
+                <tr>
+                    <th>Pelaksanaan</th>
+                    <td colspan="3" id="outPelaksanaan" style="text-align: justify;"></td>
+                </tr>
+                <tr>
+                    <th>Refleksi Impak</th>
+                    <td colspan="3" id="outRefleksi" style="text-align: justify;"></td>
+                </tr>
+            </table>
+
+            <!-- Images Grid (2x2) -->
+            <div class="grid grid-cols-2 gap-2 mb-4">
+                <div class="pdf-image-container">
+                    <img id="outImg1" src="" alt="Gambar 1">
+                </div>
+                <div class="pdf-image-container">
+                    <img id="outImg2" src="" alt="Gambar 2">
+                </div>
+                <div class="pdf-image-container">
+                    <img id="outImg3" src="" alt="Gambar 3">
+                </div>
+                <div class="pdf-image-container">
+                    <img id="outImg4" src="" alt="Gambar 4">
+                </div>
+            </div>
+
+            <!-- Footer / Signature -->
+            <div class="mt-8">
+                <p class="text-sm font-bold mb-1">Disediakan oleh,</p>
+                <div class="h-10"></div> <!-- Ruang T/Tangan -->
+                <p class="text-sm font-bold uppercase" id="outNama">(NAMA)</p>
+                <p class="text-sm italic" id="outJawatan">Jawatan</p>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // Fungsi Preview Gambar & Simpan DataBase64
+        function previewImage(input, previewId) {
+            const preview = document.getElementById(previewId);
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    preview.src = e.target.result;
+                    preview.classList.remove('hidden');
+                }
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        // Fungsi Tukar Tarikh ke format Malaysia (DD/MM/YYYY)
+        function formatDate(dateString) {
+            if(!dateString) return "";
+            const options = { year: 'numeric', month: 'long', day: 'numeric' };
+            return new Date(dateString).toLocaleDateString('ms-MY', options);
+        }
+
+        async function generatePDF() {
+            // UI Loading state
+            const btnText = document.getElementById('btnText');
+            const btnLoader = document.getElementById('btnLoader');
+            btnText.innerText = "MENJANA...";
+            btnLoader.style.display = 'block';
+
+            try {
+                // 1. Pindahkan data dari Form ke Template PDF
+                document.getElementById('outPerjumpaan').innerText = document.getElementById('inputPerjumpaan').value || "-";
+                document.getElementById('outGuru').innerText = document.getElementById('inputGuru').value || "-";
+                document.getElementById('outTarikh').innerText = formatDate(document.getElementById('inputTarikh').value);
+                document.getElementById('outMasa').innerText = document.getElementById('inputMasa').value || "-";
+                document.getElementById('outPelajar').innerText = document.getElementById('inputPelajar').value || "-";
+                document.getElementById('outPikebm').innerText = document.getElementById('inputPikebm').value || "-";
+                document.getElementById('outObjektif').innerText = document.getElementById('inputObjektif').value || "-";
+                document.getElementById('outPelaksanaan').innerText = document.getElementById('inputPelaksanaan').value || "-";
+                document.getElementById('outRefleksi').innerText = document.getElementById('inputRefleksi').value || "-";
+                
+                document.getElementById('outNama').innerText = document.getElementById('inputNama').value.toUpperCase() || "(NAMA)";
+                document.getElementById('outJawatan').innerText = document.getElementById('inputJawatan').value || "Jawatan";
+
+                // Pindahkan Gambar
+                const imgIds = ['img1', 'img2', 'img3', 'img4'];
+                const outImgIds = ['outImg1', 'outImg2', 'outImg3', 'outImg4'];
+
+                for(let i=0; i<4; i++) {
+                    const input = document.getElementById(imgIds[i]);
+                    const output = document.getElementById(outImgIds[i]);
+                    
+                    if (input.files && input.files[0]) {
+                        // Baca file sebagai Base64 Promise untuk kepastian
+                        await new Promise((resolve) => {
+                            const reader = new FileReader();
+                            reader.onload = (e) => {
+                                output.src = e.target.result;
+                                resolve();
+                            };
+                            reader.readAsDataURL(input.files[0]);
+                        });
+                    } else {
+                        // Placeholder jika tiada gambar
+                        output.src = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="; // 1x1 transparent
+                        output.parentElement.innerHTML = '<div class="text-center text-gray-400 text-xs p-4">Tiada Gambar</div>';
+                    }
+                }
+
+                // 2. Setup html2pdf
+                const element = document.getElementById('pdf-template');
+                
+                // Pastikan template visible untuk rendering (tetapi di luar skrin)
+                element.style.display = 'block';
+
+                const opt = {
+                    margin:       0,
+                    filename:     `OPR_${document.getElementById('inputTarikh').value || 'Report'}.pdf`,
+                    image:        { type: 'jpeg', quality: 0.98 },
+                    html2canvas:  { 
+                        scale: 2, 
+                        useCORS: true, // Penting untuk logo luar
+                        scrollY: 0
+                    },
+                    jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
+                };
+
+                // 3. Jana PDF
+                await html2pdf().set(opt).from(element).save();
+
+                // 4. Selesai - Reset UI
+                element.style.display = 'none'; // Sembunyikan semula
+                
+            } catch (err) {
+                alert("Ralat semasa menjana PDF. Sila pastikan semua gambar format yang betul.");
+                console.error(err);
+            } finally {
+                btnText.innerText = "JANA PDF";
+                btnLoader.style.display = 'none';
+            }
+        }
+    </script>
+</body>
+</html>
